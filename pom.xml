@@ -6,7 +6,7 @@
     <!-- com.github.hassanbwo: the coordinates JitPack uses for this repository -->
     <groupId>com.github.hassanbwo</groupId>
     <artifactId>betterplugins-core</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>jar</packaging>
     <name>BetterPlugins Core</name>
     <description>Shared code of all BetterPlugins: config updater, Modrinth update check, messages, text formatting</description>
