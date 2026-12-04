@@ -19,7 +19,8 @@ import java.util.List;
  */
 public final class Messages {
 
-    public static final List<String> BUNDLED_LANGUAGES = List.of("en", "de", "fr", "es", "pl", "ru", "pt", "tr", "zh");
+    public static final List<String> BUNDLED_LANGUAGES = List.of("en", "de", "fr", "es", "pl", "ru", "pt", "tr", "zh",
+            "it", "nl", "uk", "ja", "vi", "ko", "cs", "id");
 
     private final JavaPlugin plugin;
     private volatile YamlConfiguration messages = new YamlConfiguration();
@@ -37,6 +38,7 @@ public final class Messages {
     public void saveBundledFiles() {
         for (String lang : BUNDLED_LANGUAGES) {
             String name = "messages_" + lang + ".yml";
+            if (plugin.getResource(name) == null) continue; // not bundled with this plugin
             if (!file(lang).exists()) {
                 plugin.saveResource(name, false);
             } else {

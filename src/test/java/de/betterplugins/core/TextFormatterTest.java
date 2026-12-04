@@ -63,4 +63,13 @@ class TextFormatterTest {
         }
         return null;
     }
+
+    @Test
+    void countryCodesBecomeLanguageCodes() {
+        org.junit.jupiter.api.Assertions.assertEquals("uk", TextFormatter.normalizeLanguage("ua"));
+        org.junit.jupiter.api.Assertions.assertEquals("ja", TextFormatter.normalizeLanguage("JP"));
+        org.junit.jupiter.api.Assertions.assertEquals("cs", TextFormatter.normalizeLanguage("cs_CZ"));
+        org.junit.jupiter.api.Assertions.assertEquals("pt", TextFormatter.normalizeLanguage("pt-BR"));
+        org.junit.jupiter.api.Assertions.assertEquals("it", TextFormatter.normalizeLanguage("it"));
+    }
 }

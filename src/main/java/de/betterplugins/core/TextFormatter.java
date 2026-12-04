@@ -87,6 +87,17 @@ public final class TextFormatter {
         // pt_br / pt_BR -> pt (Brazilian Portuguese), zh_cn / cn -> zh (simplified Chinese)
         if (lang.startsWith("pt_")) return "pt";
         if (lang.startsWith("zh_") || lang.equals("cn")) return "zh";
-        return lang;
+        // common country codes instead of language codes
+        return switch (lang) {
+            case "ua", "uk_ua" -> "uk";
+            case "jp", "ja_jp" -> "ja";
+            case "kr", "ko_kr" -> "ko";
+            case "cz", "cs_cz" -> "cs";
+            case "vn", "vi_vn" -> "vi";
+            case "in", "id_id" -> "id";
+            case "it_it" -> "it";
+            case "nl_nl", "nl_be" -> "nl";
+            default -> lang;
+        };
     }
 }
