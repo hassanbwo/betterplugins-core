@@ -103,4 +103,40 @@ class ConfigUpdaterTest {
         assertTrue(result.isConfigurationSection("sound"));
         assertEquals(1.0, result.getDouble("sound.volume"));
     }
+
+    // An own section that the server owner emptied on purpose (e.g. "no enchantments required") must stay empty,
+    // whatever way it is written - it must not get the default entries back on the next restart.
+    private void assertStaysEmpty(String written) throws Exception {
+        String tpl = "speed: 1\nenchantments:\n  unbreaking: 3\n  mending: 1\n";
+        File file = config("speed: 5\n" + written + "\n");
+        ConfigUpdater.update(file, template(tpl), LOG, "Test", List.of(), List.of("enchantments"));
+        YamlConfiguration result = read(file);
+        assertFalse(result.isSet("enchantments.unbreaking"), "'" + written + "' got the defaults back:\n" + Files.readString(file.toPath()));
+        assertEquals(5, result.getInt("speed"));
+        // and also after a second update (e.g. the next plugin version adds an option)
+        File again = file;
+        ConfigUpdater.update(again, template(tpl + "sound: true\n"), LOG, "Test", List.of(), List.of("enchantments"));
+        assertFalse(read(again).isSet("enchantments.unbreaking"), "defaults back after the second update");
+        assertTrue(read(again).getBoolean("sound"));
+    }
+
+    @Test
+    void emptiedUserSectionStaysEmpty() throws Exception {
+        assertStaysEmpty("enchantments:");
+        assertStaysEmpty("enchantments: []");
+        assertStaysEmpty("enchantments: {}");
+        assertStaysEmpty("enchantments: ~");
+        assertStaysEmpty("enchantments: null");
+        assertStaysEmpty("enchantments: ''");
+        assertStaysEmpty("enchantments:   # none");
+    }
+
+    @Test
+    void userSectionWithEntriesIsStillAdded() throws Exception {
+        // a real section with entries below the key is not "empty"
+        File file = config("enchantments:\n  efficiency: 5\n");
+        ConfigUpdater.update(file, template("speed: 1\nenchantments:\n  unbreaking: 3\n"), LOG, "Test", List.of(), List.of("enchantments"));
+        assertEquals(5, read(file).getInt("enchantments.efficiency"));
+        assertFalse(read(file).isSet("enchantments.unbreaking"));
+    }
 }
