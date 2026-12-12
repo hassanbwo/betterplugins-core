@@ -64,6 +64,9 @@ public final class ConfigUpdater {
             return false;
         }
 
+        // own sections the server owner emptied on purpose ("enchantments:", "enchantments: []", ...)
+        List<String> emptied = emptiedSections(file, current, userSections);
+
         List<String> added = new ArrayList<>();
         for (String key : template.getKeys(true)) {
             if (template.isConfigurationSection(key) || insideUserSection(key, userSections)) continue;
@@ -71,13 +74,14 @@ public final class ConfigUpdater {
         }
         for (String section : userSections) {
             // a user section that is missing completely is added with its default entries
-            if (template.isSet(section) && !current.isSet(section)) added.add(section);
+            if (template.isSet(section) && !current.isSet(section) && !emptied.contains(section)) added.add(section);
         }
         List<String> removed = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         List<String> keep = new ArrayList<>();
         for (String key : current.getKeys(true)) {
             if (current.isConfigurationSection(key)) continue;
+            if (emptied.contains(key)) continue; // e.g. "enchantments: []" - written as an empty section below
             if (matches(key, obsoleteKeys)) {
                 removed.add(key);
             } else if (!fitsInto(template, key) && !insideUserSection(key, userSections)) {
@@ -91,7 +95,7 @@ public final class ConfigUpdater {
 
         // template with comments + all values of the server owner
         for (String section : userSections) {
-            if (current.isConfigurationSection(section) && template.isConfigurationSection(section)) {
+            if ((current.isConfigurationSection(section) || emptied.contains(section)) && template.isConfigurationSection(section)) {
                 // remove only the default entries, the section keeps its place and comments
                 for (String child : template.getConfigurationSection(section).getKeys(false)) {
                     template.set(section + "." + child, null);
@@ -145,6 +149,40 @@ public final class ConfigUpdater {
             if (key.equals(k) || key.startsWith(k + ".")) return true;
         }
         return false;
+    }
+
+    /**
+     * Own sections without entries that are in the file on purpose: "name:", "name: []", "name: {}", "name: ~",
+     * "name: null" or "name: ''". YAML loads most of them as "not set", but the server owner wants "nothing" here -
+     * the default entries must not come back. Only top-level sections are looked up in the file text.
+     */
+    private static List<String> emptiedSections(File file, YamlConfiguration current, Collection<String> userSections) {
+        List<String> emptied = new ArrayList<>();
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return emptied;
+        }
+        for (String section : userSections) {
+            if (current.isConfigurationSection(section) && !current.getConfigurationSection(section).getKeys(false).isEmpty()) continue;
+            Object value = current.get(section);
+            if (value instanceof List<?> list && list.isEmpty() || value instanceof String text && text.isBlank()
+                    || current.isConfigurationSection(section)) {
+                emptied.add(section);
+                continue;
+            }
+            if (section.contains(".") || value != null) continue;
+            java.util.regex.Pattern empty = java.util.regex.Pattern.compile(
+                    "^" + java.util.regex.Pattern.quote(section) + ":\\s*(\\[\\s*]|\\{\\s*}|~|null|''|\"\")?\\s*(#.*)?$");
+            for (String line : lines) {
+                if (empty.matcher(line).matches()) {
+                    emptied.add(section);
+                    break;
+                }
+            }
+        }
+        return emptied;
     }
 
     private static boolean insideUserSection(String key, Collection<String> userSections) {
